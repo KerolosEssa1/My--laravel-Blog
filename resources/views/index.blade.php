@@ -1,3 +1,4 @@
+
 @extends('layouts.app')
 
 @section('title', 'Latest Posts')
@@ -6,32 +7,57 @@
 <main class="container py-4">
 
     <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-        <div>
+    <form action="{{ route('posts.index') }}" method="GET">
+    <input
+        type="text"
+        name="search"
+        placeholder="Search posts..."
+        value="{{ request('search') }}"
+    >
+
+    <button type="submit">Search</button>
+</form>    
+    
+    <div>
             <h1 class="h3 mb-1">Latest Posts</h1>
-            <p class="text-muted mb-0">{{ count($posts ?? []) }} posts published</p>
+            <p class="text-muted mb-0">
+                {{ $posts->total() }} posts published
+            </p>
         </div>
-        <a href="{{ url('/posts/create') }}" class="btn btn-primary">
+
+        <a href="{{ route('posts.create') }}" class="btn btn-primary">
             <i class="bi bi-plus-circle"></i> New Post
         </a>
     </div>
 
+    {{-- Search --}}
+    <form action="{{ route('posts.index') }}" method="GET" class="mb-4">
+        <div class="input-group">
+            <input
+                type="text"
+                name="search"
+                class="form-control"
+                placeholder="Search posts..."
+                value="{{ request('search') }}">
+
+            <button class="btn btn-outline-primary" type="submit">
+                Search
+            </button>
+        </div>
+    </form>
+
     <div class="row g-4">
 
-        @if(empty($posts))
-            <div class="col-12">
-                <p class="text-muted">No posts yet. Be the first to write one!</p>
-            </div>
-        @endif
+        @forelse($posts as $post)
 
-        @foreach($posts ?? [] as $post)
             <div class="col-md-6 col-lg-4">
                 <div class="card h-100 shadow-sm post-card">
 
-                    @if(!empty($post['image']))
+                    @if($post->image)
                         <img
-                            src="{{ $post['image'] }}"
+                            src="{{ $post->image }}"
                             class="card-img-top"
-                            alt="{{ $post['title'] }}"
+                            alt="{{ $post->title }}"
                             style="height: 200px; object-fit: cover;">
                     @endif
 
@@ -39,58 +65,77 @@
 
                         <h5 class="card-title">
                             <a
-                                href="{{ url('/posts/' . $post['id']) }}"
+                                href="{{ route('posts.show', $post) }}"
                                 class="text-decoration-none text-dark">
-                                {{ $post['title'] }}
+                                {{ $post->title }}
                             </a>
                         </h5>
 
                         <p class="card-text text-muted flex-grow-1">
-                            {{ $post['content'] }}
+                            {{ \Illuminate\Support\Str::limit($post->content, 150) }}
                         </p>
 
                         <div class="d-flex justify-content-between align-items-center mt-2">
                             <small class="text-muted">
                                 <i class="bi bi-person"></i>
-                                {{ $post['name'] }}
+                                {{ $post->user->name ?? 'Unknown' }}
+
+                                &middot;
+
+                                <i class="bi bi-tags"></i>
+                                {{ $post->category->name ?? 'Uncategorized' }}
 
                                 &middot;
 
                                 <i class="bi bi-calendar"></i>
-                                {{ $post['created_at'] }}
+                                {{ $post->created_at->format('M d, Y') }}
                             </small>
                         </div>
 
                     </div>
 
                     <div class="card-footer bg-white d-flex gap-2">
+
                         <a
-                            href="{{ url('/posts/' . $post['id'] . '/edit') }}"
+                            href="{{ route('posts.edit', $post) }}"
                             class="btn btn-sm btn-outline-primary">
                             <i class="bi bi-pencil"></i> Edit
                         </a>
 
                         <form
-                            action="#"
-                            method="post"
+                            action="{{ route('posts.destroy', $post) }}"
+                            method="POST"
                             class="ms-auto"
-                            onsubmit="return confirm('Delete this post?') && false;">
+                            onsubmit="return confirm('Delete this post?')">
 
-                            <input
-                                type="hidden"
-                                name="id"
-                                value="{{ $post['id'] }}">
+                            @csrf
+                            @method('DELETE')
 
                             <button type="submit" class="btn btn-sm btn-outline-danger">
                                 <i class="bi bi-trash"></i> Delete
                             </button>
+
                         </form>
+
                     </div>
 
                 </div>
             </div>
-        @endforeach
 
+        @empty
+
+            <div class="col-12">
+                <p class="text-muted">
+                    No posts yet. Be the first to write one!
+                </p>
+            </div>
+
+        @endforelse
+
+    </div>
+
+    <div class="mt-4">
+        {{ $posts->links('pagination::bootstrap-5') }}
     </div>
 
 </main>
